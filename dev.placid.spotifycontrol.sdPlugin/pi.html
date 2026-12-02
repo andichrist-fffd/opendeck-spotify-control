@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Spotify Control</title>
+<style>
+  [hidden] { display: none !important; }
+  body { font: 13px system-ui, sans-serif; margin: 0; padding: 12px; background: #2d2d2d; color: #d8d8d8; }
+  h4 { margin: 14px 0 6px; font-size: 13px; }
+  h4:first-child { margin-top: 0; }
+  input, select, button { font: inherit; width: 100%; box-sizing: border-box; padding: 5px 6px; margin: 3px 0;
+    background: #3d3d3d; color: #eee; border: 1px solid #555; border-radius: 3px; }
+  button { cursor: pointer; background: #1db954; color: #000; border: 0; font-weight: 600; }
+  button.secondary { background: #4a4a4a; color: #eee; font-weight: normal; }
+  .hint { color: #9a9a9a; font-size: 12px; line-height: 1.4; }
+  code { background: #3d3d3d; padding: 1px 4px; border-radius: 3px; user-select: all; }
+  #status { font-weight: 600; }
+  #err { color: #ff8a80; }
+</style>
+</head>
+<body>
+
+<div id="sec-conn">
+<h4>Spotify-Verbindung</h4>
+<div id="status">…</div>
+<div id="err"></div>
+
+<div id="connect">
+  <p class="hint">
+    Einmalig nötig für Playlist-Funktion und Lautstärke:<br>
+    1. Auf <code>developer.spotify.com/dashboard</code> eine App anlegen (API: „Web API“).<br>
+    2. Als Redirect-URI exakt eintragen: <code id="redirect">http://127.0.0.1:8898/callback</code><br>
+    3. Client-ID hier einfügen und verbinden.
+  </p>
+  <input id="cid" placeholder="Client-ID" autocomplete="off" spellcheck="false">
+  <button id="btn-login">Mit Spotify verbinden</button>
+  <div id="urlbox" class="hint" hidden>
+    Öffnet sich der Browser nicht automatisch, diese Adresse kopieren:
+    <input id="url" readonly>
+  </div>
+</div>
+<button id="btn-logout" class="secondary" hidden>Verbindung trennen</button>
+</div>
+
+<div id="sec-playlist" hidden>
+  <h4>Ziel-Playlist</h4>
+  <select id="pl"></select>
+  <button id="btn-reload" class="secondary">Playlists neu laden</button>
+  <p class="hint">Der Tastendruck fügt den aktuell laufenden Titel dieser Playlist hinzu (nur eigene bzw. gemeinsam bearbeitete Playlists).</p>
+</div>
+
+<div id="sec-overlay" hidden>
+  <h4>Darstellung</h4>
+  <label><input id="overlay" type="checkbox" style="width:auto;margin-right:6px">Symbol grün über dem Cover einblenden</label>
+  <p class="hint">Experimentell: nutzt SVG-Rendering. Bleibt die Taste damit leer oder fehlerhaft, Haken entfernen.</p>
+</div>
+
+<div id="sec-step" hidden>
+  <h4>Schrittweite</h4>
+  <input id="step" type="number" min="1" max="50" value="5">
+  <p class="hint">Lautstärkeänderung pro Tastendruck in Prozentpunkten.</p>
+</div>
+
+<script>
+let ws, uuid, actionUUID = '', settings = {}, loaded = false, plImages = {};
+const $ = id => document.getElementById(id);
+const send = o => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); };
+const toPlugin = payload => send({ action: actionUUID, event: 'sendToPlugin', context: uuid, payload });
+function save() {
+  send({ event: 'setSettings', context: uuid, payload: settings });
+  toPlugin({ cmd: 'settings', settings });
+}
+
+function connectElgatoStreamDeckSocket(port, inUUID, inRegisterEvent, inInfo, inActionInfo) {
+  uuid = inUUID;
+  const ai = JSON.parse(inActionInfo);
+  actionUUID = ai.action || '';
+  settings = (ai.payload && ai.payload.settings) || {};
+  const kind = actionUUID.split('.').pop();
+  $('sec-conn').hidden = kind === 'playpause';
+  $('sec-overlay').hidden = !(kind === 'playpause' || kind === 'addtoplaylist');
+  $('overlay').checked = !!settings.overlay;
+  $('sec-playlist').hidden = kind !== 'addtoplaylist';
+  $('sec-step').hidden = !(kind === 'volumeup' || kind === 'volumedown');
+  $('step').value = settings.step || 5;
+  if (settings.playlistId) fillPlaylists([{ id: settings.playlistId, name: settings.playlistName || settings.playlistId }]);
+
+  ws = new WebSocket('ws://127.0.0.1:' + port);
+  ws.onopen = () => {
+    send({ event: inRegisterEvent, uuid });
+    toPlugin({ cmd: 'settings', settings });
+    toPlugin({ cmd: 'getState' });
+  };
+  ws.onmessage = ev => {
+    const m = JSON.parse(ev.data);
+    if (m.event === 'sendToPropertyInspector') handle(m.payload || {});
+  };
+}
+
+function handle(p) {
+  if (p.type === 'state') {
+    $('err').textContent = '';
+    $('status').textContent = p.connected
+      ? 'Verbunden' + (p.user ? ' als ' + p.user : '')
+      : (p.message || 'Nicht verbunden');
+    if (p.connected && p.message) $('err').textContent = p.message;
+    if (p.clientId && !$('cid').value) $('cid').value = p.clientId;
+    if (p.redirectUri) $('redirect').textContent = p.redirectUri;
+    $('connect').hidden = p.connected;
+    $('btn-logout').hidden = !p.connected;
+    if (p.url) { $('urlbox').hidden = false; $('url').value = p.url; } else { $('urlbox').hidden = true; }
+    if (p.connected && !$('sec-playlist').hidden && !loaded) { loaded = true; toPlugin({ cmd: 'playlists' }); }
+  } else if (p.type === 'playlists') {
+    fillPlaylists(p.items || []);
+  } else if (p.type === 'error') {
+    $('err').textContent = p.message || 'Fehler';
+  }
+}
+
+function fillPlaylists(items) {
+  const sel = $('pl');
+  sel.innerHTML = '';
+  const first = document.createElement('option');
+  first.value = ''; first.textContent = '– Playlist wählen –';
+  sel.appendChild(first);
+  for (const it of items) {
+    const o = document.createElement('option');
+    o.value = it.id; o.textContent = it.name; plImages[it.id] = it.image || '';
+    sel.appendChild(o);
+  }
+  sel.value = settings.playlistId || '';
+}
+
+$('btn-login').onclick = () => toPlugin({ cmd: 'login', clientId: $('cid').value.trim() });
+$('btn-logout').onclick = () => { loaded = false; toPlugin({ cmd: 'logout' }); };
+$('btn-reload').onclick = () => toPlugin({ cmd: 'playlists' });
+$('pl').onchange = () => {
+  const sel = $('pl');
+  settings.playlistId = sel.value;
+  settings.playlistName = sel.value ? sel.options[sel.selectedIndex].textContent : '';
+  settings.playlistImage = plImages[sel.value] || '';
+  save();
+};
+$('overlay').onchange = () => { settings.overlay = $('overlay').checked; save(); };
+$('step').onchange = () => { settings.step = Math.max(1, Math.min(50, parseInt($('step').value, 10) || 5)); save(); };
+</script>
+</body>
+</html>

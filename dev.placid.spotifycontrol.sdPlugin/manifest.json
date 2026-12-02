@@ -1,0 +1,159 @@
+{
+  "Name": "Spotify Control (MPRIS)",
+  "Version": "0.3.0",
+  "Author": "placid",
+  "Description": "Steuert den lokalen Spotify-Client (MPRIS) inkl. Cover, Playlist-Taste und Lautstärke (Spotify Web API).",
+  "Icon": "icons/plugin",
+  "CategoryIcon": "icons/plugin",
+  "SDKVersion": 2,
+  "CodePath": "plugin.py",
+  "CodePathLin": "plugin.py",
+  "OS": [
+    {
+      "Platform": "linux"
+    }
+  ],
+  "Software": {
+    "MinimumVersion": "6.0"
+  },
+  "Category": "Spotify",
+  "Actions": [
+    {
+      "Name": "Play / Pause",
+      "UUID": "dev.placid.spotifycontrol.playpause",
+      "Icon": "icons/play",
+      "Tooltip": "Wiedergabe starten oder pausieren",
+      "Controllers": [
+        "Keypad"
+      ],
+      "States": [
+        {
+          "Image": "icons/play",
+          "TitleAlignment": "middle",
+          "TitleColor": "#1DB954",
+          "FontSize": 56,
+          "ShowTitle": true
+        },
+        {
+          "Image": "icons/pause",
+          "TitleAlignment": "middle",
+          "TitleColor": "#1DB954",
+          "FontSize": 56,
+          "ShowTitle": true
+        }
+      ],
+      "PropertyInspectorPath": "pi.html"
+    },
+    {
+      "Name": "Nächster Titel",
+      "UUID": "dev.placid.spotifycontrol.next",
+      "Icon": "icons/next",
+      "Tooltip": "Zum nächsten Titel springen",
+      "Controllers": [
+        "Keypad"
+      ],
+      "States": [
+        {
+          "Image": "icons/next",
+          "TitleAlignment": "bottom",
+          "TitleColor": "#1DB954",
+          "FontSize": 14,
+          "ShowTitle": true
+        }
+      ]
+    },
+    {
+      "Name": "Vorheriger Titel",
+      "UUID": "dev.placid.spotifycontrol.previous",
+      "Icon": "icons/previous",
+      "Tooltip": "Zum vorherigen Titel springen",
+      "Controllers": [
+        "Keypad"
+      ],
+      "States": [
+        {
+          "Image": "icons/previous",
+          "TitleAlignment": "bottom",
+          "TitleColor": "#1DB954",
+          "FontSize": 14,
+          "ShowTitle": true
+        }
+      ]
+    },
+    {
+      "Name": "Aktueller Titel",
+      "UUID": "dev.placid.spotifycontrol.nowplaying",
+      "Icon": "icons/nowplaying",
+      "Tooltip": "Zeigt den laufenden Titel an; Tastendruck = Play/Pause",
+      "Controllers": [
+        "Keypad"
+      ],
+      "States": [
+        {
+          "Image": "icons/nowplaying",
+          "TitleAlignment": "middle",
+          "TitleColor": "#1DB954",
+          "FontSize": 14,
+          "ShowTitle": true
+        }
+      ]
+    },
+    {
+      "Name": "Zu Playlist hinzufügen",
+      "UUID": "dev.placid.spotifycontrol.addtoplaylist",
+      "Icon": "icons/addplaylist",
+      "Tooltip": "Aktuellen Titel zur gewählten Playlist hinzufügen",
+      "Controllers": [
+        "Keypad"
+      ],
+      "States": [
+        {
+          "Image": "icons/addplaylist",
+          "TitleAlignment": "bottom",
+          "TitleColor": "#1DB954",
+          "FontSize": 40,
+          "ShowTitle": true
+        }
+      ],
+      "PropertyInspectorPath": "pi.html"
+    },
+    {
+      "Name": "Lauter",
+      "UUID": "dev.placid.spotifycontrol.volumeup",
+      "Icon": "icons/volumeup",
+      "Tooltip": "Spotify-Lautstärke erhöhen",
+      "Controllers": [
+        "Keypad"
+      ],
+      "States": [
+        {
+          "Image": "icons/volumeup",
+          "TitleAlignment": "bottom",
+          "TitleColor": "#1DB954",
+          "FontSize": 14,
+          "ShowTitle": true
+        }
+      ],
+      "PropertyInspectorPath": "pi.html"
+    },
+    {
+      "Name": "Leiser",
+      "UUID": "dev.placid.spotifycontrol.volumedown",
+      "Icon": "icons/volumedown",
+      "Tooltip": "Spotify-Lautstärke verringern",
+      "Controllers": [
+        "Keypad"
+      ],
+      "States": [
+        {
+          "Image": "icons/volumedown",
+          "TitleAlignment": "bottom",
+          "TitleColor": "#1DB954",
+          "FontSize": 14,
+          "ShowTitle": true
+        }
+      ],
+      "PropertyInspectorPath": "pi.html"
+    }
+  ]
+}
